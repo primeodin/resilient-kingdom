@@ -1,3 +1,33 @@
-$ ./scripts/smoke.sh
-resilient-kingdom: smoke test for the 2020 retrospective chapter
-The rune holds.
+Trip and recovery in the 2020 retrospective
+
+Run these lines in Python from the repository root. The third failure
+trips the breaker. Its status then matches the last line of main.py.
+
+>>> from resilient_kingdom.core import CircuitBreaker
+>>> cb = CircuitBreaker(threshold=3, cooldown=2)
+>>> cb.record(False)
+>>> cb.record(False)
+>>> cb.record(False)
+>>> cb.status()
+{'failures': 3, 'open_for': 2, 'allow': False}
+
+One tick leaves one tick of cooldown. No request is allowed yet.
+
+>>> cb.tick()
+>>> cb.status()
+{'failures': 3, 'open_for': 1, 'allow': False}
+
+The second tick permits a request. All three failures are still recorded.
+
+>>> cb.tick()
+>>> cb.status()
+{'failures': 3, 'open_for': 0, 'allow': True}
+
+Suppose the permitted request succeeds. Only now does the count reset.
+
+>>> if cb.allow():
+...     cb.record(True)
+>>> cb.status()
+{'failures': 0, 'open_for': 0, 'allow': True}
+
+Warning: recording success while open clears the cooldown early. See the trap in docs/why-circuit-breakers.md.
